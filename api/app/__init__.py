@@ -32,6 +32,8 @@ COUNT_MODE = os.getenv("COUNT_MODE", "FULL")
 COUNT_ESTIMATE_THRESHOLD = int(os.getenv("COUNT_ESTIMATE_THRESHOLD", 10000))
 TOP_VALUE = int(os.getenv("TOP_VALUE", 100))
 PARTITION_CHUNK = int(os.getenv("PARTITION_CHUNK", 10000))
+# Converted queries kept per request path (0 disables the cache).
+QUERY_CACHE_SIZE = int(os.getenv("QUERY_CACHE_SIZE", 1024))
 REDIS = int(os.getenv("REDIS", "0"), 0)
 EPSG = int(os.getenv("EPSG", 4326))
 ST_AGGREGATE = os.getenv("ST_AGGREGATE", "CONVEX_HULL")

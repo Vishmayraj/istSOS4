@@ -21,10 +21,18 @@ This module provides utility functions to convert various elements used in Senso
 representations in a REST API.
 """
 
+import functools
 import re
 from datetime import datetime, timezone
 
-from app import AUTHORIZATION, DEBUG, NETWORK, VERSION, VERSIONING
+from app import (
+    AUTHORIZATION,
+    DEBUG,
+    NETWORK,
+    QUERY_CACHE_SIZE,
+    VERSION,
+    VERSIONING,
+)
 from app.utils.utils import insert_navigation_link
 from dateutil.parser import isoparse
 
@@ -377,7 +385,20 @@ class STA2REST:
         return entity + "_id"
 
     @staticmethod
-    def convert_query(full_path: str) -> str:
+    def convert_query(full_path: str) -> dict:
+        """Convert a STA request path to SQL, reusing earlier conversions.
+
+        The conversion depends only on the path and on settings read at
+        start-up, and costs several milliseconds (parsing plus SQLAlchemy
+        compilation), so results are kept in an LRU cache of
+        QUERY_CACHE_SIZE paths. Errors are not cached. Callers get a copy.
+        """
+        if QUERY_CACHE_SIZE <= 0:
+            return STA2REST._convert_query(full_path)
+        return dict(_convert_query_cached(full_path))
+
+    @staticmethod
+    def _convert_query(full_path: str) -> dict:
         """
         Converts a STA query to a PostgREST query.
 
@@ -839,6 +860,11 @@ class STA2REST:
             "value": value,
             "single": single,
         }
+
+
+_convert_query_cached = functools.lru_cache(maxsize=max(QUERY_CACHE_SIZE, 1))(
+    STA2REST._convert_query
+)
 
 
 if __name__ == "__main__":
